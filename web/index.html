@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Drift-to-PR — Brainboard</title>
+  <style>
+    :root{--bg:#080b12;--panel:#0f1420;--panel2:#151c2b;--line:#273047;--text:#eef2ff;--muted:#93a0b8;--blue:#6ea8fe;--cyan:#65d9e9;--green:#62d394;--amber:#f5c66c;--red:#ff7884;--purple:#aa8cff}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}body{overflow-x:hidden}
+    button,input,select{font:inherit}.shell{width:min(1180px,100%);margin:auto;padding:28px 22px 40px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}.eyebrow{color:var(--cyan);font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:9px}.title{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.08;letter-spacing:-.04em}.lede{margin:10px 0 0;color:var(--muted);max-width:720px;line-height:1.55;font-family:system-ui,sans-serif}.status{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 12px;color:var(--muted);font-size:12px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.status.running .dot{background:var(--amber);box-shadow:0 0 12px var(--amber);animation:pulse 1s infinite}.status.done .dot{background:var(--green)}@keyframes pulse{50%{opacity:.35}}
+    .grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}.side,.terminal{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden;box-shadow:0 18px 60px #0005}.side{padding:17px}.side h2{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:0 0 15px}.field{margin-bottom:16px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}.field input{width:100%;min-width:0;background:#090d16;border:1px solid var(--line);border-radius:7px;color:var(--text);padding:10px;outline:none}.field input:focus{border-color:var(--blue)}.buttons{display:grid;gap:9px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 12px;border-radius:7px;cursor:pointer;text-align:left}.btn:hover:not(:disabled){border-color:var(--blue);background:#1a2437}.btn.primary{background:var(--blue);border-color:var(--blue);color:#07101f;font-weight:700}.btn.danger{color:var(--red)}.btn:disabled{opacity:.42;cursor:not-allowed}.hint{font-family:system-ui,sans-serif;font-size:12px;line-height:1.5;color:var(--muted);margin:15px 0 0}.terminal-head{height:44px;background:#151a25;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px;gap:7px}.lamp{width:10px;height:10px;border-radius:50%}.lamp:nth-child(1){background:#ff5f57}.lamp:nth-child(2){background:#febc2e}.lamp:nth-child(3){background:#28c840}.terminal-label{margin-left:8px;color:var(--muted);font-size:12px}.terminal-body{height:620px;overflow:auto;padding:19px 20px;font-size:13px;line-height:1.62;scrollbar-color:var(--line) transparent}.line{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.62em}.step{color:var(--cyan);font-weight:700}.ok{color:var(--green)}.warn{color:var(--amber)}.bad,.minus{color:var(--red)}.info{color:var(--blue)}.muted{color:var(--muted)}.plus{color:var(--green)}.json{color:var(--purple)}.cursor::after{content:"_";animation:blink 1s step-end infinite}@keyframes blink{50%{opacity:0}}
+    .decision{display:none;margin-top:12px;padding:14px;border:1px solid #40506d;background:#121a29;border-radius:9px}.decision.visible{display:block}.decision-title{font-family:system-ui,sans-serif;font-weight:700;margin-bottom:5px}.decision p{font-family:system-ui,sans-serif;color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 11px}.decision-actions{display:flex;gap:8px;flex-wrap:wrap}.decision .btn{font-size:12px}.foot{color:var(--muted);font:12px/1.5 system-ui,sans-serif;margin-top:14px;text-align:center}
+    @media(max-width:760px){.shell{padding:18px 12px 28px}.top{display:block}.status{display:inline-flex;margin-top:15px}.grid{grid-template-columns:1fr}.side{order:2}.terminal{order:1}.terminal-body{height:58vh;min-height:430px;padding:15px 13px;font-size:11px}.buttons{grid-template-columns:1fr 1fr}.buttons .primary{grid-column:1/-1}.lede{font-size:14px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div><div class="eyebrow">Brainboard candidate demo</div><h1 class="title">Drift-to-PR</h1><p class="lede">Detect an out-of-band cloud change, reduce it to meaningful Terraform diff nodes, and choose an auditable remediation path.</p></div>
+      <div id="status" class="status"><span class="dot"></span><span id="statusText">Ready</span></div>
+    </header>
+    <section class="grid">
+      <aside class="side">
+        <h2>Simulation controls</h2>
+        <div class="field"><label for="liveValue">Injected Environment tag</label><input id="liveValue" value="manually-drifted" maxlength="48" spellcheck="false"></div>
+        <div class="buttons">
+          <button id="run" class="btn primary">▶ Run full demo</button>
+          <button id="inject" class="btn">Inject drift</button>
+          <button id="detect" class="btn">Re-score drift</button>
+          <button id="reset" class="btn danger">Reset</button>
+        </div>
+        <p class="hint">All infrastructure, Terraform planning, diff extraction, and proposal generation are simulated locally in this tab. No credentials or network are used.</p>
+      </aside>
+      <section class="terminal" aria-label="Demo output">
+        <div class="terminal-head"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><span class="terminal-label">drift-to-pr — local simulation</span></div>
+        <div id="output" class="terminal-body" aria-live="polite"></div>
+      </section>
+    </section>
+    <p class="foot">Terraform is the source of truth · Cloud changes remain reviewable · Remediation stays reversible</p>
+  </main>
+  <script>
+  (() => {
+    'use strict';
+    const SOURCE_VALUE = 'managed-by-terraform';
+    const OWNER = 'brainboard-demo';
+    const HCL_SOURCE = `terraform {
+  required_version = ">= 1.5"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = ">= 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
+variable "aws_region" {
+  description = "AWS region used by the demo."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "demo_id" {
+  description = "Short suffix that makes the demo bucket globally unique."
+  type        = string
+}
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_s3_bucket" "demo" {
+  bucket        = "brainboard-drift-\${data.aws_caller_identity.current.account_id}-\${var.demo_id}"
+  force_destroy = true
+
+  tags = {
+    Environment = "managed-by-terraform"
+    Owner       = "brainboard-demo"
+  }
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.demo.bucket
+}`;
+    const el = id => document.getElementById(id);
+    const output = el('output'), decision = document.createElement('div');
+    decision.className = 'decision'; output.appendChild(decision);
+    let generation = 0, busy = false;
+    let state;
+
+    function freshState() {
+      const id = String(Math.floor(Date.now() / 1000));
+      return {id, bucket:`brainboard-drift-123456789012-${id}`, desired:{bucket:'',force_destroy:true,tags:{Environment:SOURCE_VALUE,Owner:OWNER}}, live:null, hcl:HCL_SOURCE, drift:[], phase:'ready'};
+    }
+    function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function line(text='', cls=''){const node=document.createElement('div');node.className=`line ${cls}`;node.textContent=text;output.insertBefore(node,decision);output.scrollTop=output.scrollHeight;return node;}
+    function wait(ms, token){return new Promise(resolve=>setTimeout(()=>resolve(token===generation),ms));}
+    function clone(v){return v===undefined ? undefined : JSON.parse(JSON.stringify(v));}
+
+    // Direct browser port of parse_plan.go: recursively flatten maps, union and
+    // sort their paths, then retain values that are not deeply equal.
+    function flatten(prefix,value,result={}){
+      if(value!==null && typeof value==='object' && !Array.isArray(value)){
+        Object.keys(value).forEach(key=>flatten(prefix ? `${prefix}.${key}` : key,value[key],result));
+      } else result[prefix]=value;
+      return result;
+    }
+    function deepEqual(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+    function changedValues(before,after){
+      const beforeFlat=flatten('',before), afterFlat=flatten('',after);
+      return [...new Set([...Object.keys(beforeFlat),...Object.keys(afterFlat)])].sort().filter(key=>!deepEqual(beforeFlat[key],afterFlat[key])).map(path=>({path,before:clone(beforeFlat[path]),after:clone(afterFlat[path])}));
+    }
+    function parsePlan(plan){
+      return plan.resource_changes.filter(r=>!(r.change.actions.length===1&&r.change.actions[0]==='no-op')).map(r=>({address:r.address,actions:[...r.change.actions],changes:changedValues(r.change.before,r.change.after)}));
+    }
+    function buildPlan(){
+      const changes=changedValues(state.live,state.desired);
+      return {resource_changes:[{address:'aws_s3_bucket.demo',change:{actions:changes.length?['update']:['no-op'],before:clone(state.live),after:clone(state.desired)}}]};
+    }
+    function explainDrift(drift){
+      const change=drift.flatMap(resource=>resource.changes).find(item=>item.path==='tags.Environment');
+      if(!change) return null;
+      return {summary:`The S3 bucket's Environment tag was changed outside Terraform from '${change.after}' to '${change.before}'. Applying the current configuration will restore Terraform as the source of truth.`,accept_drift:{from:change.after,to:change.before,reason:'If the manual value was intentional, this HCL change is the reviewable PR that would adopt it as the new desired state.'}};
+    }
+    function replaceFirstLiteral(source,from,to){const oldLiteral=JSON.stringify(from),newLiteral=JSON.stringify(to);if(!source.includes(oldLiteral))throw new Error(`expected ${oldLiteral} in main.tf`);return source.replace(oldLiteral,newLiteral);}
+    function renderJSON(value){JSON.stringify(value,null,2).split('\n').forEach(s=>line(s,'json'));}
+    function renderDiff(from,to){
+      line('diff --git a/main.tf b/main.tf','muted');line('--- a/main.tf','minus');line('+++ b/main.tf','plus');line('@@ -32,7 +32,7 @@ resource "aws_s3_bucket" "demo" {','info');line('   tags = {');line(`-    Environment = ${JSON.stringify(from)}`,'minus');line(`+    Environment = ${JSON.stringify(to)}`,'plus');line('     Owner       = "brainboard-demo"');line('   }');
+    }
+    function setBusy(value,label){busy=value;el('run').disabled=value;el('inject').disabled=value;el('detect').disabled=value;el('liveValue').disabled=value;el('status').className=`status ${value?'running':state.phase==='done'?'done':''}`;el('statusText').textContent=label|| (value?'Running':'Ready');}
+    function hideDecision(){decision.className='decision';decision.replaceChildren();}
+    function showDecision(explanation){
+      decision.innerHTML=`<div class="decision-title">Choose a remediation path</div><p>${escapeHTML(explanation.accept_drift.reason)}</p><div class="decision-actions"><button class="btn" data-action="accept">Accept drift as PR</button><button class="btn primary" data-action="reconcile">Reject &amp; reconcile AWS</button></div>`;
+      decision.className='decision visible'; output.scrollTop=output.scrollHeight;
+    }
+    function provision(){state.desired.bucket=state.bucket;state.live=clone(state.desired);state.phase='provisioned';}
+    function injectDrift(value){if(!state.live)provision();state.live.tags.Environment=value;state.phase='drifted';}
+    function detectDrift(){state.drift=parsePlan(buildPlan());state.phase=state.drift.length?'detected':'clean';return state.drift;}
+    function applyDesired(){state.live=clone(state.desired);state.phase='done';}
+    function acceptDrift(){const explanation=explainDrift(state.drift);state.hcl=replaceFirstLiteral(state.hcl,explanation.accept_drift.from,explanation.accept_drift.to);state.desired.tags.Environment=explanation.accept_drift.to;state.phase='done';}
+
+    async function runAll(){
+      generation++;const token=generation;state=freshState();output.querySelectorAll('.line').forEach(n=>n.remove());hideDecision();setBusy(true,'Running 1/5');
+      line('$ ./demo.sh','muted');line('1/5 Provisioning the Terraform source of truth...','step');if(!await wait(650,token))return;provision();line(`    Created s3://${state.bucket}`,'ok');line();
+      setBusy(true,'Running 2/5');line('2/5 Drifting the live bucket with the AWS CLI...','step');if(!await wait(720,token))return;injectDrift(el('liveValue').value||'manually-drifted');line(`    Environment: ${SOURCE_VALUE} -> ${state.live.tags.Environment}`,'warn');line();
+      setBusy(true,'Running 3/5');line('3/5 Detecting drift and extracting changed nodes with Go...','step');if(!await wait(760,token))return;renderJSON(detectDrift());line();
+      setBusy(true,'Running 4/5');line('4/5 Explaining drift and generating an HCL proposal with LangChain...','step');if(!await wait(760,token))return;const explanation=explainDrift(state.drift);if(!explanation){line('No changed Environment tag was found. Infrastructure matches Terraform.','ok');state.phase='done';setBusy(false,'No drift');return;}line(explanation.summary);line(explanation.accept_drift.reason);line();line('--- Suggested PR (accept the intentional live change) ---','info');renderDiff(explanation.accept_drift.from,explanation.accept_drift.to);state.phase='decision';setBusy(false,'Awaiting decision');showDecision(explanation);
+    }
+    async function choose(action){if(busy)return;hideDecision();setBusy(true,'Running 5/5');line();if(action==='accept'){line('5/5 Accepting the proposal and updating the Terraform source...','step');await wait(520,generation);acceptDrift();line(`    Desired Environment tag: ${state.desired.tags.Environment}`,'ok');line('    Drift adopted through a reviewable code change. Terraform remains the source of truth.','ok');}else{line('5/5 Rejecting that proposal and reconciling AWS to the committed source...','step');await wait(520,generation);applyDesired();line(`    Live Environment tag: ${state.live.tags.Environment}`,'ok');line('    Drift reconciled. Terraform remains the source of truth.','ok');}setBusy(false,'Complete');}
+    function manualInject(){if(busy)return;hideDecision();if(!state.live){provision();line(`Provisioned s3://${state.bucket}`,'ok');}injectDrift(el('liveValue').value||'manually-drifted');line(`Injected drift: tags.Environment = ${JSON.stringify(state.live.tags.Environment)}`,'warn');el('statusText').textContent='Drift injected';}
+    function manualDetect(){if(busy)return;hideDecision();if(!state.live){line('Nothing is provisioned. Run the demo or inject drift first.','bad');return;}line('Re-scoring live state against Terraform...','step');const drift=detectDrift();if(!drift.length){line('No drift detected.','ok');el('statusText').textContent='No drift';return;}renderJSON(drift);const explanation=explainDrift(drift);if(explanation){line(explanation.summary);showDecision(explanation);}el('statusText').textContent=`${drift[0].changes.length} change${drift[0].changes.length===1?'':'s'} found`;}
+    function reset(){generation++;busy=false;state=freshState();output.querySelectorAll('.line').forEach(n=>n.remove());hideDecision();el('liveValue').value='manually-drifted';setBusy(false,'Ready');line('Ready. Run the full five-step simulation or inject a custom drift value.','muted');}
+    el('run').addEventListener('click',runAll);el('inject').addEventListener('click',manualInject);el('detect').addEventListener('click',manualDetect);el('reset').addEventListener('click',reset);decision.addEventListener('click',e=>{const button=e.target.closest('[data-action]');if(button)choose(button.dataset.action);});reset();
+  })();
+  </script>
+</body>
+</html>
